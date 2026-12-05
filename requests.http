@@ -1,0 +1,409 @@
+@baseUrl = http://localhost:3000
+@contentType = application/json
+@missingId = 00000000-0000-4000-8000-000000000000
+@startsAt = 2099-01-15T18:00:00.000Z
+@showingDate = 2099-01-15
+
+# Request from up to down
+
+##############################################################################
+# Films
+##############################################################################
+
+### 201 POST /films
+# @name createFilm
+POST {{baseUrl}}/films
+Content-Type: {{contentType}}
+
+{
+  "title": "Тіні забутих предків",
+  "durationMinutes": 97,
+  "releaseYear": 1965
+}
+
+### 400 POST /films: поле відсутнє
+POST {{baseUrl}}/films
+Content-Type: {{contentType}}
+
+{
+  "title": "Без тривалості",
+  "releaseYear": 2020
+}
+
+### 400 POST /films: неправильний тип поля
+POST {{baseUrl}}/films
+Content-Type: {{contentType}}
+
+{
+  "title": "Рядок замість числа",
+  "durationMinutes": "97",
+  "releaseYear": 2020
+}
+
+### 200 GET /films
+GET {{baseUrl}}/films
+
+### 200 GET /films/:id
+GET {{baseUrl}}/films/{{createFilm.response.body.$.id}}
+
+### 404 GET /films/:id
+GET {{baseUrl}}/films/{{missingId}}
+
+### 200 PATCH /films/:id
+PATCH {{baseUrl}}/films/{{createFilm.response.body.$.id}}
+Content-Type: {{contentType}}
+
+{
+  "durationMinutes": 100
+}
+
+### 400 PATCH /films/:id: неправильний тип поля
+PATCH {{baseUrl}}/films/{{createFilm.response.body.$.id}}
+Content-Type: {{contentType}}
+
+{
+  "releaseYear": "давно"
+}
+
+### 404 PATCH /films/:id
+PATCH {{baseUrl}}/films/{{missingId}}
+Content-Type: {{contentType}}
+
+{
+  "title": "Нема такого"
+}
+
+### 201 POST /films: фільм без сеансів, щоб показати успішне видалення
+# @name createFreeFilm
+POST {{baseUrl}}/films
+Content-Type: {{contentType}}
+
+{
+  "title": "Фільм на видалення",
+  "durationMinutes": 90,
+  "releaseYear": 2001
+}
+
+### 204 DELETE /films/:id
+DELETE {{baseUrl}}/films/{{createFreeFilm.response.body.$.id}}
+
+### 404 DELETE /films/:id
+DELETE {{baseUrl}}/films/{{missingId}}
+
+##############################################################################
+# halls
+##############################################################################
+
+### 201 POST /halls
+# @name createHall
+POST {{baseUrl}}/halls
+Content-Type: {{contentType}}
+
+{
+  "name": "Зал {{$guid}}",
+  "rows": 3,
+  "seatsPerRow": 5
+}
+
+### 400 POST /halls: поле відсутнє
+POST {{baseUrl}}/halls
+Content-Type: {{contentType}}
+
+{
+  "name": "Без рядів {{$guid}}",
+  "seatsPerRow": 5
+}
+
+### 400 POST /halls: неправильний тип поля
+POST {{baseUrl}}/halls
+Content-Type: {{contentType}}
+
+{
+  "name": "Рядок замість числа {{$guid}}",
+  "rows": "3",
+  "seatsPerRow": 5
+}
+
+### 400 POST /halls: число не є цілим додатним
+POST {{baseUrl}}/halls
+Content-Type: {{contentType}}
+
+{
+  "name": "Нуль рядів {{$guid}}",
+  "rows": 0,
+  "seatsPerRow": 2.5
+}
+
+### 409 POST /halls: зал з такою назвою вже існує
+POST {{baseUrl}}/halls
+Content-Type: {{contentType}}
+
+{
+  "name": "{{createHall.response.body.$.name}}",
+  "rows": 2,
+  "seatsPerRow": 2
+}
+
+### 200 GET /halls
+GET {{baseUrl}}/halls
+
+### 200 GET /halls/:id: разом з масивом seats на 15 елементів
+GET {{baseUrl}}/halls/{{createHall.response.body.$.id}}
+
+### 404 GET /halls/:id
+GET {{baseUrl}}/halls/{{missingId}}
+
+### 201 POST /halls: зал без сеансів, щоб показати успішне видалення
+# @name createFreeHall
+POST {{baseUrl}}/halls
+Content-Type: {{contentType}}
+
+{
+  "name": "Зал на видалення {{$guid}}",
+  "rows": 1,
+  "seatsPerRow": 1
+}
+
+### 204 DELETE /halls/:id
+DELETE {{baseUrl}}/halls/{{createFreeHall.response.body.$.id}}
+
+### 404 DELETE /halls/:id
+DELETE {{baseUrl}}/halls/{{missingId}}
+
+##############################################################################
+# showings
+##############################################################################
+
+### 201 POST /showings
+# @name createShowing
+POST {{baseUrl}}/showings
+Content-Type: {{contentType}}
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "{{startsAt}}",
+  "price": 12500
+}
+
+### 400 POST /showings: фільму з таким id немає
+POST {{baseUrl}}/showings
+Content-Type: {{contentType}}
+
+{
+  "filmId": "{{missingId}}",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "{{startsAt}}",
+  "price": 12500
+}
+
+### 400 POST /showings: залу з таким id немає
+POST {{baseUrl}}/showings
+Content-Type: {{contentType}}
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "{{missingId}}",
+  "startsAt": "{{startsAt}}",
+  "price": 12500
+}
+
+### 400 POST /showings: startsAt не є коректною датою ISO 8601
+POST {{baseUrl}}/showings
+Content-Type: {{contentType}}
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "завтра ввечері",
+  "price": 12500
+}
+
+### 400 POST /showings: startsAt вказує на момент у минулому
+POST {{baseUrl}}/showings
+Content-Type: {{contentType}}
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "2001-01-01T10:00:00Z",
+  "price": 12500
+}
+
+### 400 POST /showings: price не є цілим додатним числом
+POST {{baseUrl}}/showings
+Content-Type: {{contentType}}
+
+{
+  "filmId": "{{createFilm.response.body.$.id}}",
+  "hallId": "{{createHall.response.body.$.id}}",
+  "startsAt": "{{startsAt}}",
+  "price": 125.5
+}
+
+### 200 GET /showings: перша сторінка за замовчуванням (page=1, limit=20, sort=asc)
+GET {{baseUrl}}/showings
+
+### 200 GET /showings: фільтр за фільмом
+GET {{baseUrl}}/showings?filmId={{createFilm.response.body.$.id}}
+
+### 200 GET /showings: фільтр за добою
+GET {{baseUrl}}/showings?date={{showingDate}}
+
+### 200 GET /showings: обидва фільтри
+GET {{baseUrl}}/showings?filmId={{createFilm.response.body.$.id}}&date={{showingDate}}
+
+### 200 GET /showings: друга сторінка по 1 запису, від пізніх до ранніх
+GET {{baseUrl}}/showings?page=2&limit=1&sort=desc
+
+### 200 GET /showings: усі параметри разом
+GET {{baseUrl}}/showings?filmId={{createFilm.response.body.$.id}}&date={{showingDate}}&page=1&limit=5&sort=asc
+
+### 200 GET /showings: сторінка за межами результату дає порожній items і повний total
+GET {{baseUrl}}/showings?filmId={{createFilm.response.body.$.id}}&page=100
+
+### 400 GET /showings: date не відповідає формату
+GET {{baseUrl}}/showings?date=15-01-2099
+
+### 400 GET /showings: page менше 1
+GET {{baseUrl}}/showings?page=0
+
+### 400 GET /showings: page не є цілим числом
+GET {{baseUrl}}/showings?page=1.5
+
+### 400 GET /showings: limit більше 100
+GET {{baseUrl}}/showings?limit=101
+
+### 400 GET /showings: limit не є числом
+GET {{baseUrl}}/showings?limit=abc
+
+### 400 GET /showings: sort не asc і не desc
+GET {{baseUrl}}/showings?sort=newest
+
+### 200 GET /showings/:id
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}
+
+### 404 GET /showings/:id
+GET {{baseUrl}}/showings/{{missingId}}
+
+### 200 GET /showings/:id/seats: усі місця вільні
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/seats
+
+### 404 GET /showings/:id/seats
+GET {{baseUrl}}/showings/{{missingId}}/seats
+
+### 409 DELETE /films/:id: на фільм посилається сеанс
+DELETE {{baseUrl}}/films/{{createFilm.response.body.$.id}}
+
+### 409 DELETE /halls/:id: на зал посилається сеанс
+DELETE {{baseUrl}}/halls/{{createHall.response.body.$.id}}
+
+##############################################################################
+# Бронювання
+##############################################################################
+
+### 200 GET /showings/:id/bookings: бронювань цього сеансу ще немає
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+
+### 201 POST /showings/:id/bookings
+# @name createBooking
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: {{contentType}}
+
+{
+  "seats": [
+    { "row": 1, "seat": 1 },
+    { "row": 1, "seat": 2 }
+  ]
+}
+
+### 404 POST /showings/:id/bookings: сеансу немає
+POST {{baseUrl}}/showings/{{missingId}}/bookings
+Content-Type: {{contentType}}
+
+{
+  "seats": [{ "row": 1, "seat": 1 }]
+}
+
+### 400 POST /showings/:id/bookings: порожній масив seats
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: {{contentType}}
+
+{
+  "seats": []
+}
+
+### 400 POST /showings/:id/bookings: елемент не містить обох чисел
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: {{contentType}}
+
+{
+  "seats": [{ "row": 2 }]
+}
+
+### 400 POST /showings/:id/bookings: місце трапляється двічі
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: {{contentType}}
+
+{
+  "seats": [
+    { "row": 2, "seat": 2 },
+    { "row": 2, "seat": 2 }
+  ]
+}
+
+### 400 POST /showings/:id/bookings: номер ряду перевищує rows
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: {{contentType}}
+
+{
+  "seats": [{ "row": 4, "seat": 1 }]
+}
+
+### 400 POST /showings/:id/bookings: номер місця перевищує seatsPerRow
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: {{contentType}}
+
+{
+  "seats": [{ "row": 1, "seat": 6 }]
+}
+
+### 400 POST /showings/:id/bookings: число не є цілим додатним
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: {{contentType}}
+
+{
+  "seats": [{ "row": 0, "seat": 1.5 }]
+}
+
+### 409 POST /showings/:id/bookings: одне з місць уже заброньоване, транзакція відкочується й місце 3:3 лишається вільним
+POST {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+Content-Type: {{contentType}}
+
+{
+  "seats": [
+    { "row": 3, "seat": 3 },
+    { "row": 1, "seat": 1 }
+  ]
+}
+
+### 200 GET /bookings
+GET {{baseUrl}}/bookings
+
+### 200 GET /showings/:id/bookings
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/bookings
+
+### 404 GET /showings/:id/bookings
+GET {{baseUrl}}/showings/{{missingId}}/bookings
+
+### 200 GET /showings/:id/seats: місця 1:1 і 1:2 зайняті, 3:3 вільне
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/seats
+
+### 204 DELETE /bookings/:id
+DELETE {{baseUrl}}/bookings/{{createBooking.response.body.$.id}}
+
+### 404 DELETE /bookings/:id
+DELETE {{baseUrl}}/bookings/{{missingId}}
+
+### 200 GET /showings/:id/seats: після скасування місця знову вільні
+GET {{baseUrl}}/showings/{{createShowing.response.body.$.id}}/seats
